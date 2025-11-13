@@ -95,7 +95,44 @@ result = agent.run()
 print(result.final_answer)
 ```
 
-### 4. Use the Orchestrator for Multi-Agent Tasks
+### 4. Provide Context to Your Agent
+
+```python
+from meta_agent import Agent, get_global_registry
+
+# Provide context about user preferences, environment, or previous results
+context = {
+    "user_preferences": {
+        "precision": "high",
+        "format": "decimal"
+    },
+    "environment": {
+        "timezone": "UTC",
+        "locale": "en-US"
+    },
+    "previous_results": {
+        "last_calculation": 42
+    }
+}
+
+# Create agent with context
+agent = Agent(
+    agent_id="my_agent",
+    task="Calculate 25 + 17 according to user preferences",
+    tool_registry=get_global_registry(),
+    max_steps=10,
+    llm_function=your_llm_function,
+    input_context=context  # Context will be included in prompts
+)
+
+# You can also update context during execution
+agent.update_context({"runtime_info": "Additional context"})
+
+# Or replace context entirely
+agent.set_context({"new": "context"})
+```
+
+### 5. Use the Orchestrator for Multi-Agent Tasks
 
 ```python
 from meta_agent import Orchestrator, get_global_registry
@@ -112,6 +149,17 @@ result = orchestrator.run()
 ```
 
 ## Core Concepts
+
+### Input Context
+
+You can provide contextual information to agents that will be included in every prompt:
+
+- **User preferences**: Settings, formatting preferences, locale information
+- **Environment state**: Timezone, system configuration, runtime parameters
+- **Previous results**: Results from earlier tasks or sessions
+- **Domain knowledge**: Relevant facts, constraints, or business rules
+
+The context is included in the `AVAILABLE CONTEXT` section of prompts and helps the agent make more informed decisions.
 
 ### AgentResponse
 
