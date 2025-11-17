@@ -219,6 +219,56 @@ def example_reflection():
         print(reflection)
 
 
+def example_with_context():
+    """Example showing how to use input context."""
+    print("\n" + "=" * 80)
+    print("EXAMPLE 4: Agent with Input Context")
+    print("=" * 80 + "\n")
+
+    registry = get_global_registry()
+
+    # Provide context about the user or environment
+    context = {
+        "user_preferences": {
+            "precision": "high",
+            "format": "decimal"
+        },
+        "environment": {
+            "timezone": "UTC",
+            "locale": "en-US"
+        },
+        "previous_results": {
+            "last_calculation": 42,
+            "last_search": "machine learning"
+        }
+    }
+
+    # Create agent with context
+    agent = Agent(
+        agent_id="context_agent",
+        task="Calculate 25 + 17 and format according to user preferences",
+        tool_registry=registry,
+        max_steps=5,
+        llm_function=mock_llm_function,
+        input_context=context
+    )
+
+    print("Provided context:")
+    print(json.dumps(context, indent=2))
+
+    result = agent.run()
+
+    print("\n" + "=" * 80)
+    print("RESULT WITH CONTEXT:")
+    print("=" * 80)
+    print(json.dumps(result.model_dump(), indent=2))
+
+    # You can also update context during execution
+    agent.update_context({"runtime_info": "Updated during execution"})
+    print("\nUpdated context:")
+    print(json.dumps(agent.get_state().context, indent=2))
+
+
 def main():
     """Run all examples."""
     print("\n" + "=" * 80)
@@ -233,6 +283,9 @@ def main():
 
     # Example 3: Reflection
     example_reflection()
+
+    # Example 4: Context Usage
+    example_with_context()
 
     print("\n" + "=" * 80)
     print("ALL EXAMPLES COMPLETED")

@@ -29,7 +29,8 @@ class Agent:
         task: str,
         tool_registry: ToolRegistry,
         max_steps: int = 10,
-        llm_function: Optional[Callable] = None
+        llm_function: Optional[Callable] = None,
+        input_context: Optional[Dict] = None
     ):
         """
         Initialize the agent.
@@ -40,6 +41,7 @@ class Agent:
             tool_registry: Registry of available tools
             max_steps: Maximum number of steps allowed
             llm_function: Function to call LLM (takes prompt, returns JSON string)
+            input_context: Optional context information to provide to the agent
         """
         self.agent_id = agent_id
         self.task = task
@@ -47,7 +49,7 @@ class Agent:
         self.max_steps = max_steps
         self.llm_function = llm_function or self._default_llm
 
-        self.state = AgentState(task=task)
+        self.state = AgentState(task=task, context=input_context or {})
         self.system_prompt = tool_registry.build_system_prompt(task)
 
     def _default_llm(self, prompt: str) -> str:
@@ -201,12 +203,17 @@ class Agent:
                 "error_type": AgentError.TOOL_EXECUTION_FAILED.value
             }
 
-    def _build_step_prompt(self, previous_response: Optional[AgentResponse]) -> str:
+    def _build_step_prompt(
+        self,
+        previous_response: Optional[AgentResponse],
+        input_context: Optional[Dict] = None
+    ) -> str:
         """
         Build the prompt for the current step.
 
         Args:
             previous_response: Previous step's response
+            input_context: Optional context information to include in the prompt
 
         Returns:
             Complete prompt string
@@ -215,6 +222,12 @@ class Agent:
         prompt += "=" * 60 + "\n"
         prompt += f"CURRENT STEP: {self.state.step}/{self.max_steps}\n"
         prompt += "=" * 60 + "\n\n"
+
+        # Add context if available (from parameter or state)
+        context = input_context or self.state.context
+        if context:
+            prompt += "AVAILABLE CONTEXT:\n"
+            prompt += f"{json.dumps(context, indent=2)}\n\n"
 
         if previous_response:
             prompt += "PREVIOUS STEP:\n"
@@ -297,3 +310,21 @@ class Agent:
     def get_state(self) -> AgentState:
         """Get the current agent state."""
         return self.state
+
+    def set_context(self, context: Dict[str, Any]) -> None:
+        """
+        Set or update the agent's context.
+
+        Args:
+            context: Context dictionary to set
+        """
+        self.state.context = context
+
+    def update_context(self, context: Dict[str, Any]) -> None:
+        """
+        Update the agent's context (merge with existing).
+
+        Args:
+            context: Context dictionary to merge with existing context
+        """
+        self.state.context.update(context)
